@@ -47,6 +47,18 @@ class MCPContractDocsTest(unittest.TestCase):
         self.assertEqual(gemini["mcpServers"]["legalize-kr"]["args"][1], pin)
         self.assertIn(pin, (ROOT / "README.md").read_text(encoding="utf-8"))
 
+    def test_offline_guidance_distinguishes_published_cli_from_source(self) -> None:
+        for path in ("README.md", "skills/legalize-kr/SKILL.md", "skills/legalize-kr/references/access-options.md"):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            with self.subTest(path=path):
+                self.assertIn("PyPI 0.5.3", text)
+                self.assertIn("--offline", text)
+                self.assertNotIn("Use `--offline` only when the needed data is already cached", text)
+        options = (ROOT / "skills/legalize-kr/references/access-options.md").read_text(encoding="utf-8")
+        for marker in ("unreleased", "LEGALIZE_LOCAL_ROOT", "--offline --no-cache", "exits 9",
+                       "strategy_used", "--heavy-content-scan", "LOCAL_REPOSITORY_ERROR"):
+            self.assertIn(marker, options)
+
     def test_full_titles_keep_published_cli_guidance(self) -> None:
         workflow = (ROOT / "skills/legalize-kr/references/mcp-workflows.md").read_text(encoding="utf-8")
         self.assertIn("주택도시기금법 시행령", workflow)

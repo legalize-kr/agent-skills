@@ -36,6 +36,11 @@ OpenAI Sites의 `Legalize-KR` 플러그인과 이 저장소의 스킬/로컬 MCP
 `legalize-cli[mcp]==0.5.3`을 사용합니다. 로컬 MCP는 2.0 응답을 제공하며
 CLI JSON은 기존 1.0 형식을 유지합니다.
 
+PyPI 0.5.3은 `LEGALIZE_LOCAL_ROOT`를 읽지 않으며 `--offline`을 지정해도 GitHub에 요청할 수 있습니다.
+네트워크를 사용하지 않아야 한다면 미리 받은 Git 저장소를 직접 조회하세요.
+[cli-tools의 로컬 저장소 모드](https://github.com/legalize-kr/cli-tools#로컬-저장소-모드-github-api-없이-조회)는
+아직 릴리스되지 않은 소스 기준입니다.
+
 | 계층 | 역할 | 터미널 필요 여부 |
 |---|---|---|
 | 스킬/플러그인 | Agent가 Legalize-KR 데이터셋, 접근 방법, 출처 표기 방식을 이해하도록 안내 | 대부분 불필요 |

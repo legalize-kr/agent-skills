@@ -118,7 +118,11 @@ legalize ordinances get "서울특별시 테스트 조례" --jurisdiction 서울
 legalize search "부동산 점유취득시효" --in all --json
 ```
 
-Use `--json` for agent-readable output. Use `--offline` only when the needed data is already cached.
+Use `--json` for agent-readable output. Check `warnings` alongside `strategy_used`
+before interpreting zero hits. A dataset may have been searched by path alone.
+PyPI 0.5.3 ignores `LEGALIZE_LOCAL_ROOT` and can send requests even with `--offline`.
+For offline work with this release, read a prepared clone directly with Git.
+See `references/access-options.md` for the unreleased source behavior.
 
 ### Law date semantics
 

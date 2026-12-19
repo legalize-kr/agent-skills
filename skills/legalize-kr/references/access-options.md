@@ -45,6 +45,24 @@ legalize admrules list --agency 행정안전부 --type 고시 --json
 legalize ordinances list --jurisdiction 서울특별시 --type 조례 --json
 ```
 
+### Offline access and search coverage
+
+PyPI 0.5.3 can send requests even with `--offline`. Use Git directly for offline work.
+The following behavior applies only to the unreleased `cli-tools` source:
+
+- The CLI and local stdio MCP read each available clone's `HEAD` under an absolute
+  `LEGALIZE_LOCAL_ROOT`. They never refresh it. Missing datasets can go to GitHub.
+  An unreadable clone fails locally (`LOCAL_REPOSITORY_ERROR` in MCP).
+- CLI `--offline` blocks GitHub requests. A previously fetched `legalize laws list`
+  can use fresh ETag responses. `laws get` needs a full law clone offline.
+  `--offline --no-cache` skips the disk cache. A required network request exits 9.
+- CLI `auto` chooses one strategy across the scope. Read `warnings` alongside
+  `strategy_used` for dataset fallbacks, including zero hits. In `tree` mode,
+  `--heavy-content-scan` checks bodies of files without path matches except
+  for precedents, which remain path-only. A title match does not verify the body.
+- Local MCP `auto` chooses per dataset. Check `outcomes`, `LOCAL_SNAPSHOT` and
+  `source.ref`. The hosted Sites plugin cannot read these local clones.
+
 ## Law Date Semantics
 
 `laws as-of`, `laws get`, `laws article`, `laws diff`, and MCP `laws_get` /
