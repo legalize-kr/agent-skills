@@ -4,7 +4,7 @@ Use these examples with the Legalize-KR tools available in the current conversat
 Read the connected schemas first. Older servers can expose fewer tools or different output fields.
 The JSON blocks show tool names and arguments. They are not shell commands.
 Confirm that the connection meets the user's network and source requirements first.
-Sites cannot read a user's clones. Local stdio 0.6.1 reads clones under `LEGALIZE_LOCAL_ROOT` when the host passes it to the server. It can query GitHub for missing datasets. For offline work use an installed CLI with `--offline` or direct Git as described in `access-options.md`.
+Sites cannot read a user's clones. Local stdio 0.7.0 reads clones under `LEGALIZE_LOCAL_ROOT` when the host passes it to the server. It can query GitHub for missing datasets. For offline work use an installed CLI with `--offline` or direct Git as described in `access-options.md`.
 
 ## Laws and articles
 
@@ -44,6 +44,35 @@ If the law name returns `AMBIGUOUS_MATCH`, ask the user to select a returned pat
 Pass that exact path as `law_name` for the comparison.
 If the user needs different dates, use those dates. Report each resolved version and relevant warnings.
 The comparison follows Markdown structure. A `renamed` result is a similarity estimate.
+
+## Supplements and search within one law
+
+Use only tools present in the connected schema. Local stdio 0.7.0 provides these tools. Sites and earlier CLI versions lack them.
+If unavailable, inspect the selected `laws_get` body or read the exact `source.path` at `source.ref` via an allowed access mode. If the source remains inaccessible, report the limit.
+
+Keep the same law path, `date` and `semantic` across calls. These select the file revision.
+An amendment annotation is a clue for `supplement_date`, which filters blocks inside that file.
+For example, look up all blocks on one date and read the first article of a specific pair:
+
+```json
+{"name":"laws_supplements","arguments":{"law_name":"소득세법","supplement_date":"2025-12-23"}}
+```
+
+```json
+{"name":"laws_supplement","arguments":{"law_name":"소득세법","supplement_date":"2025-12-23","supplement_no":"21221","article_no":"제1조"}}
+```
+
+Prefer the returned `block_id` in place of both selectors. A partial selector or duplicate pair returns `candidates` with null `content`. Compare headers, titles and previews. Preserve distinct blocks and ask if the intended one is unclear. Omit `article_no` for an unnumbered block or uncertain article boundary. Keep omitted ranges as written. Never resolve "부칙 제1조" by reading the main 제1조.
+
+To locate references in a single selected file, pass the exact path and search for the article token:
+
+```json
+{"name":"laws_search","arguments":{"law_name":"kr/근로기준법/법률(법률).md","keyword":"제43조","match":"article_no"}}
+```
+
+The default `literal` searches within Markdown lines. With `match="article_no"`, 제43조 matches 제43조제2항 but excludes 제43조의3. Inspect each `excerpt`, `line` and `column`. The containing `article_no` can differ from the query or be null. Follow `section="main"` with `laws_article` when known. For `section="supplement"` use `laws_supplement` with the hit's `block_id`. A text match alone cannot establish the target law, penalties or applicability.
+
+For all three tools pass `next_cursor` as `cursor` with otherwise identical arguments until null when full coverage is required. Append `content` chunks without separators. Restart discovery if the revision changes. Check `source.ref`, `version` and `warnings` before citing.
 
 ## Precedents
 
@@ -109,7 +138,7 @@ Read `requested_strategy`, every `outcomes` entry and `warnings` before interpre
 | `SEARCH_INDEX_NOT_SNAPSHOT` | GitHub Code Search uses an index. A hit can have a null `source.ref`. Fetch the document and verify its contents at the requested revision. |
 | `LOCAL_SNAPSHOT` or `LOCAL_REPOSITORY_ERROR` | Report the local snapshot or identify the unavailable repository. A local ref may lag upstream or disappear there after a rebuild. |
 
-In local stdio 0.6.1, a GitHub code search rejection (HTTP 422) maps to `SEARCH_QUERY_INVALID` for an explicit parser error or `SEARCH_REQUEST_REJECTED` for other rejections. Check `error.code` on failure and `outcomes[].error_code` on partial success. Both codes mean no automatic retry of the same request (`retryable=false` on a top-level rejection). Preserve the successful datasets. A failed dataset has `total_matches=null`. Do not assume older versions or Sites return these codes.
+In local stdio 0.7.0, a GitHub code search rejection (HTTP 422) maps to `SEARCH_QUERY_INVALID` for an explicit parser error or `SEARCH_REQUEST_REJECTED` for other rejections. Check `error.code` on failure and `outcomes[].error_code` on partial success. Both codes mean no automatic retry of the same request (`retryable=false` on a top-level rejection). Preserve the successful datasets. A failed dataset has `total_matches=null`. Do not assume older versions or Sites return these codes.
 
 MCP body search submits the keyword as a phrase. Omit surrounding quotation marks. After a successful search with no hits, consider separate searches for shorter terms, individual words and spacing variants such as `개인정보보호법` and `개인정보 보호법`. Try both `제1조(목적)` and `제1조 (목적)`. Keep suffixes such as `의8` in `제82조의8`. Prefer `laws_article` for a known provision. A match could be a citation or attachment title. Verify the selected document and deduplicate overlapping searches by repository, ref and path before counting. Do not add reported totals.
 

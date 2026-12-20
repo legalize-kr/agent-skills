@@ -15,7 +15,7 @@ Use this reference when deciding how to retrieve or analyze Legalize-KR data.
 
 ## Recommended Defaults
 
-- For a pinned commit, use direct Git with the exact SHA. For local-only requests, use existing Git objects directly or the installed CLI 0.6.1 with `--offline --no-cache`. Avoid connected MCP, package runners, clone and fetch. Report gaps and ask before changing scope.
+- For a pinned commit, use direct Git with the exact SHA. For local-only requests, use existing Git objects directly or the installed CLI 0.7.0 with `--offline --no-cache`. Avoid connected MCP, package runners, clone and fetch. Report gaps and ask before changing scope.
 - For ordinary online retrieval, use connected Legalize-KR tools first. Read `mcp-workflows.md` for the search-to-document workflow. If the transport is unknown, say so.
 - For shell access without a clone, use `legalize` with `--json`. Direct GitHub API, repository pages or raw files work for known public paths. Verify the ref, path and source before citing.
 - For agent product setup with local tool execution: configure `legalize-mcp`.
@@ -33,7 +33,7 @@ The helper checks only the named children of `LEGALIZE_LOCAL_ROOT` (absolute par
 
 ### Reading published CLI results
 
-- CLI JSON 1.0 includes `resolved_commit_sha` for law get/article and separately under `a` and `b` for diff. A selected revision can predate the dataset HEAD. Search results do not supply this SHA.
+- In CLI JSON 1.0, read `resolved_commit_sha` for `laws get`, `laws article`, `laws supplements`, `laws supplement` and `laws search`. For `laws diff`, check both `a` and `b`. A selected revision can predate the dataset HEAD. Global `search` results do not supply this SHA.
 - `--no-cache` bypasses disk caching. Only the CLI offers `--offline`. Stdio can use GitHub for missing datasets.
 - `metadata` aliases `tree`. CLI `--strategy code` can fall back to paths. Check `items[].source`, `match_type` (`title` for path or `body`) and `warnings`. Neither `strategy_used` nor `token_used` proves body coverage.
 - Path search uses the whole input. For code search the CLI forwards the normalized argument to GitHub, where punctuation can affect parsing. HTTP 422 is a failed request. Check the exit status before reading JSON. Do not count a failure as zero matches or automatically change the keyword. See `mcp-workflows.md` for spelling variants and source checks.
@@ -62,15 +62,27 @@ legalize admrules list --agency 행정안전부 --type 고시 --json
 legalize ordinances list --jurisdiction 서울특별시 --type 조례 --json
 ```
 
+### Law section commands
+
+Check `legalize laws --help` first. The pinned CLI 0.7.0 supports all three commands. For offline access, append `--offline --no-cache` with a verified full clone.
+
+```bash
+legalize laws supplements 소득세법 --supplement-date 2025-12-23 --json
+legalize laws supplement 소득세법 --supplement-date 2025-12-23 --supplement-no 21221 --article-no 제1조 --json
+legalize laws search 'kr/근로기준법/법률(법률).md' 제43조 --match article_no --json
+```
+
+Check `path`, `resolved_commit_sha` and `warnings`. Use the selected `--block-id` instead of the pair for duplicates. Pass `--cursor` with `next_cursor` and the same arguments to continue. See [the MCP workflow](mcp-workflows.md#supplements-and-search-within-one-law) for selection and matching rules.
+
 ### Offline access and search coverage
 
-Check `legalize --version` before using local clones. This plugin pins 0.6.1. PyPI 0.5.3 can send requests even with `--offline`. Use direct Git if the installed version is unknown.
+Check `legalize --version` before using local clones. This plugin pins 0.7.0. PyPI 0.5.3 can send requests even with `--offline`. Use direct Git if the installed version is unknown.
 
 - The CLI and local stdio MCP read each available clone's `HEAD` under an absolute
   `LEGALIZE_LOCAL_ROOT`. They never refresh it. Missing datasets can go to GitHub.
   An unreadable clone fails locally (`LOCAL_REPOSITORY_ERROR` in MCP).
   If Git returns an incomplete object, report the failure. Do not use a partial document or silently substitute a different snapshot.
-- For `시행일자`, 0.6.1 reads local law revisions in batches and checks every candidate. The 60-second local MCP deadline still applies. A timeout does not establish that a law or revision is absent.
+- For `시행일자`, 0.7.0 reads local law revisions in batches and checks every candidate. The 60-second local MCP deadline still applies. A timeout does not establish that a law or revision is absent.
 - On a GitHub code search rejection (HTTP 422), the CLI exits 1 with an empty stdout and a diagnostic on stderr. Only an explicit parser diagnostic identifies a query syntax error.
 - CLI `--offline` blocks GitHub requests. A previously fetched `legalize laws list`
   can use fresh ETag responses. `laws get` needs a full law clone offline.
@@ -162,7 +174,7 @@ No permanent install:
   "mcpServers": {
     "legalize-kr": {
       "command": "uvx",
-      "args": ["--from", "legalize-cli[mcp]==0.6.1", "legalize-mcp"]
+      "args": ["--from", "legalize-cli[mcp]==0.7.0", "legalize-mcp"]
     }
   }
 }
@@ -171,7 +183,7 @@ No permanent install:
 Installed command:
 
 ```bash
-pipx install 'legalize-cli[mcp]==0.6.1'
+pipx install 'legalize-cli[mcp]==0.7.0'
 ```
 
 ```json
@@ -184,10 +196,10 @@ pipx install 'legalize-cli[mcp]==0.6.1'
 }
 ```
 
-Available tool categories:
+The pinned stdio server offers 14 tools:
 
-- Laws: list, full text, article, same-law structural diff. `laws_get`,
-  `laws_article`, and `laws_diff` support the `semantic` argument. MCP 2.0
+- Laws: list, full text, article, same-law structural diff, supplementary provisions and search within a law.
+  `laws_get`, `laws_article`, `laws_diff`, `laws_supplements`, `laws_supplement` and `laws_search` support the `semantic` argument. MCP 2.0
   uses `version.effective_date_scope: "file"`; CLI 1.0 keeps
   `file_effective_date_only: true`.
 - Precedents: list, full text.
@@ -196,7 +208,7 @@ Available tool categories:
 - Search: keyword search across scopes.
 
 MCP 2.0 provides `structuredContent` plus equal JSON text. Inspect `version`,
-`source`, `warnings`, and each search `outcomes` entry. `PATH_SEARCH_ONLY`
+`source` and `warnings`. For global `search`, also inspect each entry in `outcomes`. `PATH_SEARCH_ONLY`
 indicates path-only search, `PARTIAL_SEARCH` indicates missing datasets, and
 `SEARCH_INDEX_NOT_SNAPSHOT` means GitHub body search is not a historical snapshot.
 An error has `isError: true` and a JSON text `error.code`; `AMBIGUOUS_MATCH`
@@ -206,7 +218,7 @@ file paths as MCP arguments.
 ### Remote MCP through OpenAI Sites
 
 The remote MCP is the [Legalize-KR Sites plugin](https://chatgpt.legalize.kr).
-The `sites-mcp/` implementation provides the same 11 tools and MCP 2.0 contract.
+Sites provides 11 tools with MCP 2.0. It lacks `laws_supplements`, `laws_supplement` and `laws_search`.
 Sites manages OAuth, access policy, and the provisioned plugin.
 
 Open the [Legalize-KR plugin](https://chatgpt.com/plugins/plugin_asdk_app_sites_bece4cc1921881918529d526f53622fe).

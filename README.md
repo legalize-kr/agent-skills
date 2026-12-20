@@ -33,14 +33,14 @@ OpenAI Sites의 `Legalize-KR` 플러그인과 이 저장소의 스킬/로컬 MCP
 
 ## 무엇이 설치되나요?
 
-이 저장소는 두 계층을 제공합니다. 스킬 0.3.2는 PyPI에 게시된
-`legalize-cli[mcp]==0.6.1`을 사용합니다. 로컬 MCP는 2.0 응답을 제공하며
+이 저장소는 두 계층을 제공합니다. 스킬 0.4.0는 PyPI에 게시된
+`legalize-cli[mcp]==0.7.0`을 사용합니다. 로컬 MCP는 2.0 응답을 제공하며
 CLI JSON은 기존 1.0 형식을 유지합니다.
 
-CLI와 로컬 stdio MCP는 0.6.0부터 [로컬 Git 저장소](https://github.com/legalize-kr/cli-tools/blob/v0.6.1/README.md#로컬-저장소-모드-github-api-없이-조회)를 읽습니다.
-0.6.1에서는 로컬 법령을 `시행일자` 기준으로 조회할 때 후보 판본을 묶어 읽습니다. 모든 후보의 시행일을 확인하며, 로컬 MCP의 60초 제한은 그대로 적용됩니다.
+CLI와 로컬 stdio MCP는 0.6.0부터 [로컬 Git 저장소](https://github.com/legalize-kr/cli-tools/blob/v0.7.0/README.md#로컬-저장소-모드-github-api-없이-조회)를 읽습니다.
+0.6.1부터 로컬 법령을 `시행일자` 기준으로 조회할 때 후보 판본을 묶어 읽습니다. 모든 후보의 시행일을 확인하며, 로컬 MCP의 60초 제한은 그대로 적용됩니다.
 **PyPI 0.5.3은 `--offline`으로도 GitHub 요청을 막지 못합니다.** 외부 통신을 금지해야 한다면
-미리 설치한 CLI에서 `legalize --version`의 출력이 `legalize 0.6.1`인지 확인하거나 Git을 직접 사용하세요.
+미리 설치한 CLI에서 `legalize --version`의 출력이 `legalize 0.7.0`인지 확인하거나 Git을 직접 사용하세요.
 
 | 계층 | 역할 | 터미널 필요 여부 |
 |---|---|---|
@@ -186,7 +186,7 @@ MCP 도구로 쓰려면 `.cursor/mcp.json`에 등록합니다.
     "legalize-kr": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "legalize-cli[mcp]==0.6.1", "legalize-mcp"]
+      "args": ["--from", "legalize-cli[mcp]==0.7.0", "legalize-mcp"]
     }
   }
 }
@@ -249,14 +249,14 @@ npx skills list --json
 
 ## MCP 도구 연결
 
-이 저장소의 [.mcp.json](./.mcp.json)은 `uvx`로 검증된 `legalize-cli[mcp]==0.6.1`을 실행합니다. 해당 버전의 PyPI 설치와 MCP 도구 목록 조회를 확인했습니다. `uvx` 방식은 별도 영구 설치 없이 MCP 서버를 실행합니다.
+이 저장소의 [.mcp.json](./.mcp.json)은 `uvx`로 검증된 `legalize-cli[mcp]==0.7.0`을 실행합니다. 해당 버전의 PyPI 설치와 MCP 도구 목록 조회를 확인했습니다. `uvx` 방식은 별도 영구 설치 없이 MCP 서버를 실행합니다.
 
 ```json
 {
   "mcpServers": {
     "legalize-kr": {
       "command": "uvx",
-      "args": ["--from", "legalize-cli[mcp]==0.6.1", "legalize-mcp"]
+      "args": ["--from", "legalize-cli[mcp]==0.7.0", "legalize-mcp"]
     }
   }
 }
@@ -265,7 +265,7 @@ npx skills list --json
 `uvx`를 쓰지 않는 환경에서는 먼저 MCP extra를 한 번 설치한 뒤 `legalize-mcp`를 직접 실행하도록 바꿉니다.
 
 ```bash
-pipx install 'legalize-cli[mcp]==0.6.1'
+pipx install 'legalize-cli[mcp]==0.7.0'
 ```
 
 ```json
@@ -285,7 +285,7 @@ Claude Desktop의 `claude_desktop_config.json`에도 같은 설정을 넣을 수
   "mcpServers": {
     "legalize-kr": {
       "command": "uvx",
-      "args": ["--from", "legalize-cli[mcp]==0.6.1", "legalize-mcp"]
+      "args": ["--from", "legalize-cli[mcp]==0.7.0", "legalize-mcp"]
     }
   }
 }
@@ -293,16 +293,22 @@ Claude Desktop의 `claude_desktop_config.json`에도 같은 설정을 넣을 수
 
 토큰 없이도 동작하지만 GitHub API 한도가 낮습니다. 반복 검색이나 코드 검색을 쓸 때는 Agent를 시작하는 환경에 `GITHUB_TOKEN` 또는 `LEGALIZE_GITHUB_TOKEN`을 설정하세요.
 
-로컬 MCP 2.0은 11개 도구(`laws_list`, `laws_get`, `laws_article`, `laws_diff`,
+0.7.0부터 로컬 stdio MCP에서 `laws_supplements`로 부칙 목록을 찾고
+`laws_supplement`로 부칙 전문 또는 개별 조문을 읽을 수 있습니다.
+`laws_search`는 법령 한 판본의 본문과 부칙에서 검색어가 나온 위치와 발췌를 반환합니다.
+[판본별 부칙 조회와 검색 예시](skills/legalize-kr/references/mcp-workflows.md#supplements-and-search-within-one-law)를 참고하세요.
+
+0.7.0의 로컬 MCP 2.0은 14개 도구(`laws_list`, `laws_get`, `laws_article`, `laws_diff`,
+`laws_supplements`, `laws_supplement`, `laws_search`,
 `precedents_list`, `precedents_get`, `admrules_list`, `admrules_get`,
 `ordinances_list`, `ordinances_get`, `search`)를 제공합니다. 성공 응답은
 `structuredContent`와 동일한 JSON text를 가지며 `version`, `source`,
 `warnings`에서 날짜와 출처의 한계를 확인합니다. 오류는 `isError: true`와
-JSON text의 `error.code`로 구분합니다. 검색의 `outcomes`는 실제 본문 또는
+JSON text의 `error.code`로 구분합니다. 전체 검색(`search`)의 `outcomes`는 실제 본문 또는
 경로 검색 여부와 일부 데이터셋 실패를 밝힙니다. CLI의 `--json`은 계속
 `schema_version: "1.0"`의 평평한 키를 유지합니다.
-원격 MCP는 [Legalize-KR Sites 플러그인](https://chatgpt.legalize.kr)이며 같은
-11개 도구와 MCP 2.0 계약을 제공합니다. 플러그인을 설치한 뒤 호스트 앱에서
+원격 MCP는 [Legalize-KR Sites 플러그인](https://chatgpt.legalize.kr)이며
+위 세 가지 신규 도구를 제외한 11개 도구와 MCP 2.0 계약을 제공합니다. 플러그인을 설치한 뒤 호스트 앱에서
 OAuth로 계정을 연결합니다. 개인 GitHub 키는 사이트의 개인 키 페이지에서
 선택적으로 등록하며 다른 사용자와 공유하지 않습니다. 키를 대화나 도구 인수로 전달하지 않습니다.
 로컬 stdio 설치는 별도 방식이며 기존 설정을 그대로 사용할 수 있습니다.
@@ -325,9 +331,9 @@ skills/legalize-kr/references/data-layout.md
 저장소를 받지 않고 GitHub에서 조회할 수 있습니다. CLI만 설치하거나 MCP를 함께 설치하거나, 별도 설치 없이 실행하는 방법 중 하나를 선택하세요.
 
 ```bash
-pipx install 'legalize-cli==0.6.1'
-pipx install 'legalize-cli[mcp]==0.6.1'
-uvx --from 'legalize-cli==0.6.1' legalize laws list --json
+pipx install 'legalize-cli==0.7.0'
+pipx install 'legalize-cli[mcp]==0.7.0'
+uvx --from 'legalize-cli==0.7.0' legalize laws list --json
 ```
 
 예시:
@@ -408,8 +414,8 @@ Legalize-KR에서 "부동산 점유취득시효"를 전체 데이터셋 기준�
 - 원격 플러그인은 계정 연결과 현재 대화의 플러그인 선택을 확인합니다. 설치 완료만으로 모든 대화에서 도구를 사용할 수 있다고 단정하지 않습니다.
 - Sites의 소유자 전용 서버는 다른 이용자가 설치해도 접근할 수 없습니다. 운영자가 허용한 대상과 앱의 설치 경로가 필요합니다.
 - `uvx --version` 또는 `legalize-mcp`가 실행되는지 확인합니다.
-- `uvx`를 사용한다면 `uvx --from 'legalize-cli[mcp]==0.6.1' legalize-mcp`가 실행되는지 확인합니다.
-- `pipx install 'legalize-cli[mcp]==0.6.1'`로 MCP extra가 설치되어 있는지 확인합니다.
+- `uvx`를 사용한다면 `uvx --from 'legalize-cli[mcp]==0.7.0' legalize-mcp`가 실행되는지 확인합니다.
+- `pipx install 'legalize-cli[mcp]==0.7.0'`로 MCP extra가 설치되어 있는지 확인합니다.
 - Claude/Cursor/Gemini 등 호스트 앱을 재시작합니다.
 
 ### GitHub rate limit 오류
@@ -444,8 +450,8 @@ Cowork 업로드용 ZIP만 Release asset으로 제공합니다.
 Git tag를 푸시하면 GitHub Actions가 ZIP을 만들고 Release에 첨부합니다.
 
 ```bash
-git tag -a v0.3.2 -m 'v0.3.2'
-git push origin v0.3.2
+git tag -a v0.4.0 -m 'v0.4.0'
+git push origin v0.4.0
 ```
 
 일반 AI Agent용 별도 바이너리는 제공하지 않습니다. 이유는 다음과 같습니다.

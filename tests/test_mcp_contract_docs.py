@@ -52,8 +52,32 @@ class MCPContractDocsTest(unittest.TestCase):
         workflow = (ROOT / "skills/legalize-kr/references/mcp-workflows.md").read_text(encoding="utf-8")
         self.assertIn("ask the user to select a returned path", workflow)
 
+    def test_local_law_sections(self) -> None:
+        root = ROOT / "skills/legalize-kr"
+        workflow = (root / "references/mcp-workflows.md").read_text(encoding="utf-8")
+        section = workflow.split("## Supplements and search within one law", 1)[1].split("## Precedents", 1)[0]
+        examples = [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", section)]
+        tools = {ex["name"]: ex["arguments"] for ex in examples}
+        self.assertEqual(tools["laws_supplements"]["supplement_date"], "2025-12-23")
+        self.assertEqual(tools["laws_supplement"]["supplement_no"], "21221")
+        self.assertEqual(tools["laws_search"]["match"], "article_no")
+        for marker in ("0.7.0", "Sites", "candidates", "block_id", "next_cursor", "source.ref",
+                       'section="main"', 'section="supplement"', "laws_get"):
+            self.assertIn(marker, section)
+        skill = (root / "SKILL.md").read_text(encoding="utf-8")
+        options = (root / "references/access-options.md").read_text(encoding="utf-8")
+        self.assertIn("provides 14 tools", skill)
+        self.assertIn("Sites provides 11 tools", skill)
+        self.assertIn("Local stdio 0.7.0 provides these tools", section)
+        self.assertIn("The pinned CLI 0.7.0 supports all three commands", options)
+        for name in tools:
+            self.assertIn(name, skill)
+            self.assertIn(name.replace("_", " "), options)
+        for flag in ("--block-id", "--cursor", "--article-no", "--match article_no"):
+            self.assertIn(flag, options)
+
     def test_manifests_pin_same_cli(self) -> None:
-        self.assertEqual(CLI_PIN, "legalize-cli[mcp]==0.6.1")
+        self.assertEqual(CLI_PIN, "legalize-cli[mcp]==0.7.0")
         for path in ("plugin.json", ".claude-plugin/plugin.json", "gemini-extension.json"):
             self.assertEqual(json.loads((ROOT / path).read_text(encoding="utf-8"))["version"], PLUGIN_VERSION)
         for path in (".mcp.json", "gemini-extension.json"):
@@ -91,7 +115,7 @@ class MCPContractDocsTest(unittest.TestCase):
         self.assertIn("exits 1 with an empty stdout", options)
         workflow = (root / "references/mcp-workflows.md").read_text(encoding="utf-8")
         guidance = next(line for line in workflow.splitlines() if "SEARCH_QUERY_INVALID" in line)
-        for marker in ("0.6.1", "Sites", "SEARCH_REQUEST_REJECTED", "retryable=false",
+        for marker in ("0.7.0", "Sites", "SEARCH_REQUEST_REJECTED", "retryable=false",
                        "outcomes[].error_code", "total_matches=null"):
             self.assertIn(marker, guidance)
 
