@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate Python scripts
         run: |
@@ -38,7 +38,7 @@ jobs:
         run: python3 scripts/validate_claude_plugin_package.py dist/legalize-kr-plugin.zip --expected-version "${TAG_NAME#v}"
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: legalize-kr-plugin
           path: dist/legalize-kr-plugin.zip
