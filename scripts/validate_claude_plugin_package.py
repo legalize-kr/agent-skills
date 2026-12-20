@@ -10,7 +10,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 CLI_PIN = "legalize-cli[mcp]==0.6.1"
-PLUGIN_VERSION = "0.3.1"
+PLUGIN_VERSION = "0.3.2"
 
 
 REQUIRED_FILES = {

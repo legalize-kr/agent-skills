@@ -126,8 +126,13 @@ Important frontmatter fields:
 - `제개정구분`
 - `본문출처`
 - `출처`
+- `첨부파일`
 
-`본문출처: parsing-failed` means the XML did not provide parsed body text, often because the source provides attachments or empty body fields.
+`본문출처: api-text` means the Markdown body contains text extracted from the source XML.
+
+`본문출처: attachment-only` means the source provides the original document as attachments instead of inline body text. In the `첨부파일` list, follow `파일링크` for entries marked `별표구분: 원문첨부`. The Markdown body contains the same links.
+
+`본문출처: parsing-failed` means the XML provides neither parsed body text nor original document attachment links. Supplementary tables alone do not count as the original document.
 
 ## Local Ordinances
 

@@ -35,6 +35,16 @@ class MCPContractDocsTest(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, sites)
 
+    def test_admrule_layout_identifies_original_attachments(self) -> None:
+        text = (ROOT / "skills/legalize-kr/references/data-layout.md").read_text(encoding="utf-8")
+        rules = text.split("## Administrative Rules", 1)[1].split("## Local Ordinances", 1)[0]
+        self.assertIn("- `첨부파일`", rules)
+        guide, separator, _ = rules.partition("`본문출처: parsing-failed`")
+        self.assertTrue(separator)
+        guide = guide.split("`본문출처: attachment-only`", 1)[1]
+        for marker in ("`첨부파일`", "`별표구분: 원문첨부`", "`파일링크`"):
+            self.assertIn(marker, guide)
+
     def test_law_paths_preserve_selected_family(self) -> None:
         skill = (ROOT / "skills/legalize-kr/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("returned full path as `law_name`", skill)

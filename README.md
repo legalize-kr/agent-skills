@@ -33,7 +33,7 @@ OpenAI Sites의 `Legalize-KR` 플러그인과 이 저장소의 스킬/로컬 MCP
 
 ## 무엇이 설치되나요?
 
-이 저장소는 두 계층을 제공합니다. 스킬 0.3.1은 PyPI에 게시된
+이 저장소는 두 계층을 제공합니다. 스킬 0.3.2는 PyPI에 게시된
 `legalize-cli[mcp]==0.6.1`을 사용합니다. 로컬 MCP는 2.0 응답을 제공하며
 CLI JSON은 기존 1.0 형식을 유지합니다.
 
@@ -444,8 +444,8 @@ Cowork 업로드용 ZIP만 Release asset으로 제공합니다.
 Git tag를 푸시하면 GitHub Actions가 ZIP을 만들고 Release에 첨부합니다.
 
 ```bash
-git tag -a v0.3.1 -m 'v0.3.1'
-git push origin v0.3.1
+git tag -a v0.3.2 -m 'v0.3.2'
+git push origin v0.3.2
 ```
 
 일반 AI Agent용 별도 바이너리는 제공하지 않습니다. 이유는 다음과 같습니다.
