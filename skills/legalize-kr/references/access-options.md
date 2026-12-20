@@ -15,7 +15,7 @@ Use this reference when deciding how to retrieve or analyze Legalize-KR data.
 
 ## Recommended Defaults
 
-- For a pinned commit, use direct Git with the exact SHA. For local-only requests, use existing Git objects directly or the installed CLI 0.6.0 with `--offline --no-cache`. Avoid connected MCP, package runners, clone and fetch. Report gaps and ask before changing scope.
+- For a pinned commit, use direct Git with the exact SHA. For local-only requests, use existing Git objects directly or the installed CLI 0.6.1 with `--offline --no-cache`. Avoid connected MCP, package runners, clone and fetch. Report gaps and ask before changing scope.
 - For ordinary online retrieval, use connected Legalize-KR tools first. Read `mcp-workflows.md` for the search-to-document workflow. If the transport is unknown, say so.
 - For shell access without a clone, use `legalize` with `--json`. Direct GitHub API, repository pages or raw files work for known public paths. Verify the ref, path and source before citing.
 - For agent product setup with local tool execution: configure `legalize-mcp`.
@@ -64,12 +64,13 @@ legalize ordinances list --jurisdiction 서울특별시 --type 조례 --json
 
 ### Offline access and search coverage
 
-Check `legalize --version` before using these 0.6.0 features. PyPI 0.5.3 can send requests even with `--offline`. Use direct Git if the installed version is unknown.
+Check `legalize --version` before using local clones. This plugin pins 0.6.1. PyPI 0.5.3 can send requests even with `--offline`. Use direct Git if the installed version is unknown.
 
 - The CLI and local stdio MCP read each available clone's `HEAD` under an absolute
   `LEGALIZE_LOCAL_ROOT`. They never refresh it. Missing datasets can go to GitHub.
   An unreadable clone fails locally (`LOCAL_REPOSITORY_ERROR` in MCP).
   If Git returns an incomplete object, report the failure. Do not use a partial document or silently substitute a different snapshot.
+- For `시행일자`, 0.6.1 reads local law revisions in batches and checks every candidate. The 60-second local MCP deadline still applies. A timeout does not establish that a law or revision is absent.
 - On a GitHub code search rejection (HTTP 422), the CLI exits 1 with an empty stdout and a diagnostic on stderr. Only an explicit parser diagnostic identifies a query syntax error.
 - CLI `--offline` blocks GitHub requests. A previously fetched `legalize laws list`
   can use fresh ETag responses. `laws get` needs a full law clone offline.
@@ -161,7 +162,7 @@ No permanent install:
   "mcpServers": {
     "legalize-kr": {
       "command": "uvx",
-      "args": ["--from", "legalize-cli[mcp]==0.6.0", "legalize-mcp"]
+      "args": ["--from", "legalize-cli[mcp]==0.6.1", "legalize-mcp"]
     }
   }
 }
@@ -170,7 +171,7 @@ No permanent install:
 Installed command:
 
 ```bash
-pipx install 'legalize-cli[mcp]==0.6.0'
+pipx install 'legalize-cli[mcp]==0.6.1'
 ```
 
 ```json

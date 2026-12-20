@@ -11,7 +11,7 @@ import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-CLI_PIN = "legalize-cli[mcp]==0.6.0"
+CLI_PIN = "legalize-cli[mcp]==0.6.1"
 LOCAL_GIT_ENV = {"GIT_ALLOW_PROTOCOL": "none", "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0"}
 REPOS = {
     "laws": "legalize-kr",
@@ -138,7 +138,7 @@ def recommend(
                                         for d in missing])
 
     if configured:
-        reasons.append("CLI and stdio 0.6.0 use LEGALIZE_LOCAL_ROOT when set in their own environment. "
+        reasons.append("CLI and stdio 0.6.1 use LEGALIZE_LOCAL_ROOT when set in their own environment. "
                        "Missing clones can trigger GitHub requests.")
     if mcp_connected:
         reasons.append("Inspect the connected tools and source refs. Confirm Sites or stdio with the host.")

@@ -22,7 +22,7 @@ Treat the data as legal source material, not legal advice. When answering a user
    - Freshness: current remote data, a specific date, a local clone, or cached/offline data.
 
 2. Choose the access method:
-   - Honor local-only, offline and pinned-snapshot requests first. Use direct Git for a specific commit or the installed CLI 0.6.0 with `--offline --no-cache` for a prepared clone. Never install, clone, fetch or switch to remote access without permission. Report missing datasets and stop if none are usable.
+   - Honor local-only, offline and pinned-snapshot requests first. Use direct Git for a specific commit or the installed CLI 0.6.1 with `--offline --no-cache` for a prepared clone. Never install, clone, fetch or switch to remote access without permission. Report missing datasets and stop if none are usable.
    - For ordinary online requests, use Legalize-KR MCP tools already available in this conversation first. Read their schemas. Verify the host connection before identifying it as Sites or stdio. Neither a tool name nor a local server proves local data access.
    - An installed plugin is not proof that its tools are available in this conversation. Do not describe missing tools as failed installation.
    - Prefer `legalize-cli` for shell-based one-off lookup, JSON output, and no-clone workflows.
@@ -88,10 +88,10 @@ Ask which article is needed if the request does not identify one. Do not claim f
 Choose one installation or one-off command:
 
 ```bash
-pipx install 'legalize-cli==0.6.0'
-pipx install 'legalize-cli[mcp]==0.6.0'
-uvx --from 'legalize-cli==0.6.0' legalize laws list --json
-uvx --from 'legalize-cli[mcp]==0.6.0' legalize-mcp
+pipx install 'legalize-cli==0.6.1'
+pipx install 'legalize-cli[mcp]==0.6.1'
+uvx --from 'legalize-cli==0.6.1' legalize laws list --json
+uvx --from 'legalize-cli[mcp]==0.6.1' legalize-mcp
 ```
 
 For repeated online queries or GitHub Code Search, see the token guidance in `references/access-options.md`. Keep credentials and token prefixes out of logs.
@@ -118,7 +118,7 @@ legalize search "부동산 점유취득시효" --in all --json
 
 Use `--json` for agent-readable output. Check `warnings` alongside `strategy_used`
 before interpreting zero hits. A dataset may have been searched by path alone.
-CLI 0.6.0 and local stdio MCP read clones under the absolute parent `LEGALIZE_LOCAL_ROOT`.
+CLI 0.6.1 and local stdio MCP read clones under the absolute parent `LEGALIZE_LOCAL_ROOT`.
 For offline CLI use, check `legalize --version` first. PyPI 0.5.3 can send requests even with `--offline`.
 Use the installed executable directly. Package runners can download dependencies.
 See `references/access-options.md` for cache behavior and partial coverage.
@@ -160,7 +160,7 @@ See `references/access-options.md` for Sites OAuth and local stdio setup.
 Install MCP support:
 
 ```bash
-pipx install 'legalize-cli[mcp]==0.6.0'
+pipx install 'legalize-cli[mcp]==0.6.1'
 legalize-mcp
 ```
 
@@ -171,7 +171,7 @@ Register a local stdio server in MCP clients. Use `uvx` when the package should 
   "mcpServers": {
     "legalize-kr": {
       "command": "uvx",
-      "args": ["--from", "legalize-cli[mcp]==0.6.0", "legalize-mcp"]
+      "args": ["--from", "legalize-cli[mcp]==0.6.1", "legalize-mcp"]
     }
   }
 }

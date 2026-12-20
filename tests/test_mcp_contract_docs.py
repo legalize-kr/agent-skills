@@ -43,7 +43,7 @@ class MCPContractDocsTest(unittest.TestCase):
         self.assertIn("ask the user to select a returned path", workflow)
 
     def test_manifests_pin_same_cli(self) -> None:
-        self.assertEqual(CLI_PIN, "legalize-cli[mcp]==0.6.0")
+        self.assertEqual(CLI_PIN, "legalize-cli[mcp]==0.6.1")
         for path in ("plugin.json", ".claude-plugin/plugin.json", "gemini-extension.json"):
             self.assertEqual(json.loads((ROOT / path).read_text(encoding="utf-8"))["version"], PLUGIN_VERSION)
         for path in (".mcp.json", "gemini-extension.json"):
@@ -81,7 +81,7 @@ class MCPContractDocsTest(unittest.TestCase):
         self.assertIn("exits 1 with an empty stdout", options)
         workflow = (root / "references/mcp-workflows.md").read_text(encoding="utf-8")
         guidance = next(line for line in workflow.splitlines() if "SEARCH_QUERY_INVALID" in line)
-        for marker in ("0.6.0", "Sites", "SEARCH_REQUEST_REJECTED", "retryable=false",
+        for marker in ("0.6.1", "Sites", "SEARCH_REQUEST_REJECTED", "retryable=false",
                        "outcomes[].error_code", "total_matches=null"):
             self.assertIn(marker, guidance)
 
@@ -90,7 +90,7 @@ class MCPContractDocsTest(unittest.TestCase):
             text = (ROOT / path).read_text(encoding="utf-8")
             with self.subTest(path=path):
                 self.assertIn("PyPI 0.5.3", text)
-                self.assertIn("0.6.0", text)
+                self.assertIn(CLI_PIN, text)
                 self.assertIn("LEGALIZE_LOCAL_ROOT", text)
                 self.assertIn("--offline --no-cache", text)
                 self.assertNotIn("unreleased source", text)
@@ -100,6 +100,11 @@ class MCPContractDocsTest(unittest.TestCase):
         options = (ROOT / "skills/legalize-kr/references/access-options.md").read_text(encoding="utf-8")
         for marker in ("exits 9", "LOCAL_SNAPSHOT", "token_used",
                        "strategy_used", "--heavy-content-scan", "LOCAL_REPOSITORY_ERROR"):
+            self.assertIn(marker, options)
+
+    def test_local_revision_batch_guidance(self) -> None:
+        options = (ROOT / "skills/legalize-kr/references/access-options.md").read_text(encoding="utf-8")
+        for marker in ("시행일자", "checks every candidate", "60-second local MCP deadline"):
             self.assertIn(marker, options)
 
     def test_full_titles_keep_published_cli_guidance(self) -> None:

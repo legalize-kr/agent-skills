@@ -4,7 +4,7 @@ Use these examples with the Legalize-KR tools available in the current conversat
 Read the connected schemas first. Older servers can expose fewer tools or different output fields.
 The JSON blocks show tool names and arguments. They are not shell commands.
 Confirm that the connection meets the user's network and source requirements first.
-Sites cannot read a user's clones. Local stdio 0.6.0 reads clones under `LEGALIZE_LOCAL_ROOT` when the host passes it to the server. It can query GitHub for missing datasets. For offline work use an installed CLI with `--offline` or direct Git as described in `access-options.md`.
+Sites cannot read a user's clones. Local stdio 0.6.1 reads clones under `LEGALIZE_LOCAL_ROOT` when the host passes it to the server. It can query GitHub for missing datasets. For offline work use an installed CLI with `--offline` or direct Git as described in `access-options.md`.
 
 ## Laws and articles
 
@@ -109,7 +109,7 @@ Read `requested_strategy`, every `outcomes` entry and `warnings` before interpre
 | `SEARCH_INDEX_NOT_SNAPSHOT` | GitHub Code Search uses an index. A hit can have a null `source.ref`. Fetch the document and verify its contents at the requested revision. |
 | `LOCAL_SNAPSHOT` or `LOCAL_REPOSITORY_ERROR` | Report the local snapshot or identify the unavailable repository. A local ref may lag upstream or disappear there after a rebuild. |
 
-In local stdio 0.6.0, a GitHub code search rejection (HTTP 422) maps to `SEARCH_QUERY_INVALID` for an explicit parser error or `SEARCH_REQUEST_REJECTED` for other rejections. Check `error.code` on failure and `outcomes[].error_code` on partial success. Both codes mean no automatic retry of the same request (`retryable=false` on a top-level rejection). Preserve the successful datasets. A failed dataset has `total_matches=null`. Do not assume older versions or Sites return these codes.
+In local stdio 0.6.1, a GitHub code search rejection (HTTP 422) maps to `SEARCH_QUERY_INVALID` for an explicit parser error or `SEARCH_REQUEST_REJECTED` for other rejections. Check `error.code` on failure and `outcomes[].error_code` on partial success. Both codes mean no automatic retry of the same request (`retryable=false` on a top-level rejection). Preserve the successful datasets. A failed dataset has `total_matches=null`. Do not assume older versions or Sites return these codes.
 
 MCP body search submits the keyword as a phrase. Omit surrounding quotation marks. After a successful search with no hits, consider separate searches for shorter terms, individual words and spacing variants such as `개인정보보호법` and `개인정보 보호법`. Try both `제1조(목적)` and `제1조 (목적)`. Keep suffixes such as `의8` in `제82조의8`. Prefer `laws_article` for a known provision. A match could be a citation or attachment title. Verify the selected document and deduplicate overlapping searches by repository, ref and path before counting. Do not add reported totals.
 
