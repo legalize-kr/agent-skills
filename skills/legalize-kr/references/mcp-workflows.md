@@ -3,6 +3,8 @@
 Use these examples with the Legalize-KR tools available in the current conversation.
 Read the connected schemas first. Older servers can expose fewer tools or different output fields.
 The JSON blocks show tool names and arguments. They are not shell commands.
+Confirm that the connection meets the user's network and source requirements first.
+Sites cannot read a user's clones. Local stdio 0.6.0 reads clones under `LEGALIZE_LOCAL_ROOT` when the host passes it to the server. It can query GitHub for missing datasets. For offline work use an installed CLI with `--offline` or direct Git as described in `access-options.md`.
 
 ## Laws and articles
 
@@ -26,7 +28,7 @@ For “근로기준법 시행령 전문을 보여줘”, keep the category separ
 
 The Sites plugin 0.2.6 also accepts a full title, for example `주택도시기금법 시행령` or `주택도시기금법시행규칙`.
 Its title suffix selects the category for get, article, and diff. A returned full path still selects an exact file.
-CLI 0.5.3 includes this fix. Earlier CLI releases require separate name and category. The remote Sites plugin includes the same fix.
+CLI 0.5.3 and later include this fix. Earlier CLI releases require separate name and category.
 
 These tools select a file version. They do not decide article-specific commencement dates or transitional rules.
 Read `version`, `warnings`, and the source before describing legal effect.
@@ -92,24 +94,34 @@ If `next_page` is null, the listing is complete for those filters.
 ## Sources and limits
 
 Search results identify candidates. They do not supply document bodies.
-For law search paths such as `kr/민법/법률.md`, use `law_name="민법"` and `category="법률"` with a law tool.
+For a law search path, pass the complete path as `law_name`, for example `kr/민법/법률.md`.
 For other datasets, copy the returned `path` to the matching get tool's `identifier`.
 
-Use sources from the fetched document. Cite its official `source.original_url` when available and its `source.github_url`.
-The fetched source can differ from the search index. A code search result does not identify a historical snapshot.
+Use the fetched document's `source.repository`, `source.path` and `source.ref`. Cite its official `source.original_url` when available and its `source.github_url`. Check `snapshot.ref` on lists and both `a.source` and `b.source` on diffs. Record refs per dataset and per call. A selected law revision can be older than the list snapshot.
 
-Read every search `outcomes` entry and `warnings` before interpreting results.
-`PATH_SEARCH_ONLY` means that the search covered paths rather than bodies.
-`PARTIAL_SEARCH` means that some datasets failed. `truncated` means that further matches exist.
-None of these results establish that a rule or precedent does not exist.
+Read `requested_strategy`, every `outcomes` entry and `warnings` before interpreting results.
+
+| Evidence | What to report |
+|---|---|
+| `actual_strategy`, `searched_fields`, `status`, `error_code` | State which datasets covered bodies, paths or neither. `PATH_SEARCH_ONLY` limits the claim to paths. `SEARCH_FALLBACK` means the requested body search failed and a path search ran. Explicit MCP `code` does not silently downgrade. |
+| `PARTIAL_SEARCH` or `complete=false` | Name failures and fallbacks. A failed scope has no reliable count. Even a complete path search leaves body coverage unknown. |
+| `total_matches`, `has_more`, `truncated` | Dataset totals count matching files and may be capped by the index. The combined `limit` may hide entire datasets even if their individual `has_more` is false. A complete operation can still be truncated. Narrow the scope. |
+| `SEARCH_INDEX_NOT_SNAPSHOT` | GitHub Code Search uses an index. A hit can have a null `source.ref`. Fetch the document and verify its contents at the requested revision. |
+| `LOCAL_SNAPSHOT` or `LOCAL_REPOSITORY_ERROR` | Report the local snapshot or identify the unavailable repository. A local ref may lag upstream or disappear there after a rebuild. |
+
+In local stdio 0.6.0, a GitHub code search rejection (HTTP 422) maps to `SEARCH_QUERY_INVALID` for an explicit parser error or `SEARCH_REQUEST_REJECTED` for other rejections. Check `error.code` on failure and `outcomes[].error_code` on partial success. Both codes mean no automatic retry of the same request (`retryable=false` on a top-level rejection). Preserve the successful datasets. A failed dataset has `total_matches=null`. Do not assume older versions or Sites return these codes.
+
+MCP body search submits the keyword as a phrase. Omit surrounding quotation marks. After a successful search with no hits, consider separate searches for shorter terms, individual words and spacing variants such as `개인정보보호법` and `개인정보 보호법`. Try both `제1조(목적)` and `제1조 (목적)`. Keep suffixes such as `의8` in `제82조의8`. Prefer `laws_article` for a known provision. A match could be a citation or attachment title. Verify the selected document and deduplicate overlapping searches by repository, ref and path before counting. Do not add reported totals.
+
+The stdio server can return `REQUEST_BUDGET_EXCEEDED` after 100 HTTP requests or a 60-second cooperative deadline. Local Git reads count toward the time limit only. A local history walk timeout can produce `LOCAL_REPOSITORY_ERROR`. Long effective-date histories can be expensive. Check individual outcomes, narrow the request or use direct Git on a verified snapshot. Do not retry unchanged or silently switch date semantics. A changed-path Bloom filter in a Git commit-graph may help history walks, with no guaranteed latency. Do not modify a user's repository without permission.
 
 If the host does not expose tools, explain that this conversation cannot call them.
 An installed or connected account alone does not prove tool availability here.
 Use the host's plugin selection controls. Do not recommend reinstallation as the first response.
 Sites controls access separately from installation. An owner-private Site is unavailable to other users.
 
-The site owner configures `GITHUB_TOKEN` for shared content search and request limits.
-Visitors do not need individual GitHub connections. Never request a token in chat or tool arguments.
+Sites uses host OAuth and optional personal GitHub keys at https://chatgpt.legalize.kr/settings.
+Never request a token in chat or tool arguments. Local shell credentials do not establish Sites access.
 For `AUTH_REQUIRED`, explain the missing server capability.
 For `RATE_LIMITED`, explain the request limit and stop repeated identical calls.
 For `RESPONSE_TOO_LARGE`, use `laws_article` if the request identifies a law article.

@@ -1,6 +1,9 @@
 import json
+import re
 import unittest
 from pathlib import Path
+
+from scripts.validate_claude_plugin_package import CLI_PIN, PLUGIN_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,22 +43,62 @@ class MCPContractDocsTest(unittest.TestCase):
         self.assertIn("ask the user to select a returned path", workflow)
 
     def test_manifests_pin_same_cli(self) -> None:
-        pin = "legalize-cli[mcp]==0.5.3"
-        mcp = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))
-        gemini = json.loads((ROOT / "gemini-extension.json").read_text(encoding="utf-8"))
-        self.assertEqual(mcp["mcpServers"]["legalize-kr"]["args"][1], pin)
-        self.assertEqual(gemini["mcpServers"]["legalize-kr"]["args"][1], pin)
-        self.assertIn(pin, (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertEqual(CLI_PIN, "legalize-cli[mcp]==0.6.0")
+        for path in ("plugin.json", ".claude-plugin/plugin.json", "gemini-extension.json"):
+            self.assertEqual(json.loads((ROOT / path).read_text(encoding="utf-8"))["version"], PLUGIN_VERSION)
+        for path in (".mcp.json", "gemini-extension.json"):
+            servers = json.loads((ROOT / path).read_text(encoding="utf-8"))["mcpServers"]
+            self.assertEqual(servers, {"legalize-kr": {"command": "uvx", "args": ["--from", CLI_PIN, "legalize-mcp"]}})
+        for path in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
+            self.assertEqual(json.loads((ROOT / path).read_text(encoding="utf-8"))["mcpServers"], "./.mcp.json")
 
-    def test_offline_guidance_distinguishes_published_cli_from_source(self) -> None:
+    def test_active_install_commands_are_pinned(self) -> None:
+        for path in ("README.md", "skills/legalize-kr/SKILL.md", "skills/legalize-kr/references/access-options.md"):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            installs = re.findall(r"""(?:pipx install|uvx(?: --from)?) ['"]?(legalize-cli[^\s'"`]+|legalize-cli)""", text)
+            self.assertIn(CLI_PIN, installs)
+            self.assertLessEqual(set(installs), {CLI_PIN, CLI_PIN.replace("[mcp]", "")})
+
+    def test_search_evidence_and_transport(self) -> None:
+        workflow = (ROOT / "skills/legalize-kr/references/mcp-workflows.md").read_text(encoding="utf-8")
+        for marker in ("source.repository", "source.path", "source.ref", "requested_strategy",
+                       "actual_strategy", "searched_fields", "outcomes", "complete", "truncated",
+                       "total_matches", "has_more", "LOCAL_SNAPSHOT", "LOCAL_REPOSITORY_ERROR",
+                       "REQUEST_BUDGET_EXCEEDED", "PARTIAL_SEARCH", "PATH_SEARCH_ONLY",
+                       "SEARCH_FALLBACK", "SEARCH_INDEX_NOT_SNAPSHOT", "Sites", "stdio", "OAuth"):
+            self.assertIn(marker, workflow)
+        self.assertNotIn("shared content search", workflow)
+        options = (ROOT / "skills/legalize-kr/references/access-options.md").read_text(encoding="utf-8")
+        for marker in ("resolved_commit_sha", "token_used", "match_type", "--local-only", "git-local",
+                       "FETCH_HEAD", "shallow", "partial clone", "Sites plugin cannot read"):
+            self.assertIn(marker, options)
+
+    def test_search_rejection_guidance_is_versioned(self) -> None:
+        root = ROOT / "skills/legalize-kr"
+        self.assertIn("rejected request", (root / "SKILL.md").read_text(encoding="utf-8"))
+        options = (root / "references/access-options.md").read_text(encoding="utf-8")
+        self.assertNotIn("Retry with a simpler keyword", options)
+        self.assertIn("exits 1 with an empty stdout", options)
+        workflow = (root / "references/mcp-workflows.md").read_text(encoding="utf-8")
+        guidance = next(line for line in workflow.splitlines() if "SEARCH_QUERY_INVALID" in line)
+        for marker in ("0.6.0", "Sites", "SEARCH_REQUEST_REJECTED", "retryable=false",
+                       "outcomes[].error_code", "total_matches=null"):
+            self.assertIn(marker, guidance)
+
+    def test_offline_guidance_distinguishes_legacy_and_current_cli(self) -> None:
         for path in ("README.md", "skills/legalize-kr/SKILL.md", "skills/legalize-kr/references/access-options.md"):
             text = (ROOT / path).read_text(encoding="utf-8")
             with self.subTest(path=path):
                 self.assertIn("PyPI 0.5.3", text)
-                self.assertIn("--offline", text)
+                self.assertIn("0.6.0", text)
+                self.assertIn("LEGALIZE_LOCAL_ROOT", text)
+                self.assertIn("--offline --no-cache", text)
+                self.assertNotIn("unreleased source", text)
+                self.assertNotIn("unreleased `cli-tools`", text)
+                self.assertNotIn("아직 릴리스되지 않은", text)
                 self.assertNotIn("Use `--offline` only when the needed data is already cached", text)
         options = (ROOT / "skills/legalize-kr/references/access-options.md").read_text(encoding="utf-8")
-        for marker in ("unreleased", "LEGALIZE_LOCAL_ROOT", "--offline --no-cache", "exits 9",
+        for marker in ("exits 9", "LOCAL_SNAPSHOT", "token_used",
                        "strategy_used", "--heavy-content-scan", "LOCAL_REPOSITORY_ERROR"):
             self.assertIn(marker, options)
 

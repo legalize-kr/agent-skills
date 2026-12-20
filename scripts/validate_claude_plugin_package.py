@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import zipfile
 from pathlib import PurePosixPath
 
-CLI_PIN = "legalize-cli[mcp]==0.5.3"
-PLUGIN_VERSION = "0.2.4"
+CLI_PIN = "legalize-cli[mcp]==0.6.0"
+PLUGIN_VERSION = "0.3.0"
 
 
 REQUIRED_FILES = {
@@ -19,6 +20,9 @@ REQUIRED_FILES = {
     "README.md",
     "skills/legalize-kr/references/access-options.md",
     "skills/legalize-kr/references/data-layout.md",
+    "skills/legalize-kr/references/mcp-workflows.md",
+    "skills/legalize-kr/scripts/select_access_mode.py",
+    "skills/legalize-kr/agents/openai.yaml",
 }
 
 
@@ -33,8 +37,8 @@ def validate(path: str, expected_version: str = PLUGIN_VERSION) -> None:
         disallowed = [
             name
             for name in names
-            if ".git" in PurePosixPath(name).parts
-            or "__pycache__" in PurePosixPath(name).parts
+            if {".git", ".venv", ".env", ".DS_Store", "__pycache__", ".."} & set(PurePosixPath(name).parts)
+            or PurePosixPath(name).is_absolute()
             or name.startswith("dist/")
             or name.endswith(".pyc")
         ]
@@ -53,8 +57,20 @@ def validate(path: str, expected_version: str = PLUGIN_VERSION) -> None:
         server = mcp_json.get("mcpServers", {}).get("legalize-kr")
         if not server:
             raise SystemExit(".mcp.json must include legalize-kr MCP server")
-        if server.get("args") != ["--from", CLI_PIN, "legalize-mcp"]:
+        if server != {"command": "uvx", "args": ["--from", CLI_PIN, "legalize-mcp"]}:
             raise SystemExit("MCP executable does not pin the tested CLI version")
+
+        for name in ("README.md", "skills/legalize-kr/SKILL.md", "skills/legalize-kr/references/access-options.md",
+                     "skills/legalize-kr/scripts/select_access_mode.py"):
+            text = zip_file.read(name).decode("utf-8")
+            pins = re.findall(r"legalize-cli(?:\[mcp\])?==[\w.+-]+", text)
+            if CLI_PIN not in pins or set(pins) - {CLI_PIN, CLI_PIN.replace("[mcp]", "")}:
+                raise SystemExit(f"inconsistent CLI pin in {name}")
+        workflow = zip_file.read("skills/legalize-kr/references/mcp-workflows.md").decode("utf-8")
+        for marker in ("source.ref", "searched_fields", "PARTIAL_SEARCH", "LOCAL_SNAPSHOT",
+                       "LOCAL_REPOSITORY_ERROR", "SEARCH_QUERY_INVALID", "SEARCH_REQUEST_REJECTED"):
+            if marker not in workflow:
+                raise SystemExit(f"missing search guidance: {marker}")
 
         skill = zip_file.read("skills/legalize-kr/SKILL.md").decode("utf-8")
         if "name: legalize-kr" not in skill:

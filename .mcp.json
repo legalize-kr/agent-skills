@@ -4,7 +4,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "legalize-cli[mcp]==0.5.3",
+        "legalize-cli[mcp]==0.6.0",
         "legalize-mcp"
       ]
     }

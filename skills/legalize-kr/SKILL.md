@@ -22,14 +22,15 @@ Treat the data as legal source material, not legal advice. When answering a user
    - Freshness: current remote data, a specific date, a local clone, or cached/offline data.
 
 2. Choose the access method:
-   - Use Legalize-KR MCP tools already available in this conversation first. Read their input schemas. No local installation is necessary.
+   - Honor local-only, offline and pinned-snapshot requests first. Use direct Git for a specific commit or the installed CLI 0.6.0 with `--offline --no-cache` for a prepared clone. Never install, clone, fetch or switch to remote access without permission. Report missing datasets and stop if none are usable.
+   - For ordinary online requests, use Legalize-KR MCP tools already available in this conversation first. Read their schemas. Verify the host connection before identifying it as Sites or stdio. Neither a tool name nor a local server proves local data access.
    - An installed plugin is not proof that its tools are available in this conversation. Do not describe missing tools as failed installation.
    - Prefer `legalize-cli` for shell-based one-off lookup, JSON output, and no-clone workflows.
    - Prefer local stdio MCP tools when the user is configuring or using an MCP-capable agent that can run local commands.
-   - Prefer `git clone` for large grep/search, history/diff work, reproducible offline analysis, or direct Markdown inspection.
+   - Reuse Git for bulk work, body search and history. Record each repository's HEAD separately. For latest data, verify upstream freshness if allowed. Otherwise label the snapshot and leave freshness unconfirmed.
    - Use direct GitHub/raw URLs only when the target path is already known and installing tools or cloning would be excessive.
 
-   If the best path is unclear, run:
+   If unsure, run the helper with the actual constraints. Add `--local-only` for a local snapshot or no network, `--latest` for freshness. See `references/access-options.md` for partial coverage and setup.
 
    ```bash
    python3 skills/legalize-kr/scripts/select_access_mode.py --task search --scope all
@@ -37,11 +38,11 @@ Treat the data as legal source material, not legal advice. When answering a user
 
 3. Use the selected method with a narrow query first, then broaden only if needed. Avoid dumping whole repositories into context.
 
-4. If docs conflict, prefer the current target repository README or current tree over compact summaries. `https://legalize.kr/llms.txt` is useful LLM context, but it may be a summary and may lag detailed repo docs or newer CLI/MCP support.
+4. If docs conflict, check the installed build, connected schemas and matching release tag. The main branch can include unreleased features. For dataset layouts, inspect the selected tree and its README.
 
 ## Connected MCP workflow
 
-Use the connected tools before offering shell commands or setup instructions.
+Use connected tools first when they meet the user's data and network constraints.
 Read `references/mcp-workflows.md` for tool arguments and search-to-document examples.
 If you use the access helper, pass `--mcp-connected` only when the host exposes the tools in this conversation.
 
@@ -70,7 +71,9 @@ Ask for a choice only when the intended document remains unclear.
 
 Start topic searches with a short keyword, one relevant `scope`, `strategy="auto"`, and a small `limit`.
 Use `scope="all"` for requests across datasets. Follow `next_page` only when more list candidates are necessary.
-Explain `PATH_SEARCH_ONLY`, `PARTIAL_SEARCH`, or truncation before drawing a negative conclusion.
+Check each dataset's `outcomes`, `searched_fields`, `complete` and `truncated` before interpreting counts.
+Explain `PATH_SEARCH_ONLY`, `PARTIAL_SEARCH`, or truncation. For successful searches with no hits, consider a separate search for spelling variants.
+A rejected request has no reliable count. Preserve successful scopes and check the failure in `references/mcp-workflows.md` before changing a query.
 Never describe a title match as verified body content.
 
 Answer in the user's language. Give the requested text or summary first.
@@ -82,21 +85,16 @@ Ask which article is needed if the request does not identify one. Do not claim f
 
 ## CLI Quick Reference
 
-Install:
+Choose one installation or one-off command:
 
 ```bash
-pipx install legalize-cli
-pipx install 'legalize-cli[mcp]'
-uvx legalize-cli laws list --json
-uvx --from 'legalize-cli[mcp]==0.5.3' legalize-mcp
+pipx install 'legalize-cli==0.6.0'
+pipx install 'legalize-cli[mcp]==0.6.0'
+uvx --from 'legalize-cli==0.6.0' legalize laws list --json
+uvx --from 'legalize-cli[mcp]==0.6.0' legalize-mcp
 ```
 
-Set a token for GitHub API rate limits when doing repeated or code-search work:
-
-```bash
-export GITHUB_TOKEN=$(gh auth token)
-legalize auth status --json
-```
+For repeated online queries or GitHub Code Search, see the token guidance in `references/access-options.md`. Keep credentials and token prefixes out of logs.
 
 Common commands:
 
@@ -120,9 +118,10 @@ legalize search "부동산 점유취득시효" --in all --json
 
 Use `--json` for agent-readable output. Check `warnings` alongside `strategy_used`
 before interpreting zero hits. A dataset may have been searched by path alone.
-PyPI 0.5.3 ignores `LEGALIZE_LOCAL_ROOT` and can send requests even with `--offline`.
-For offline work with this release, read a prepared clone directly with Git.
-See `references/access-options.md` for the unreleased source behavior.
+CLI 0.6.0 and local stdio MCP read clones under the absolute parent `LEGALIZE_LOCAL_ROOT`.
+For offline CLI use, check `legalize --version` first. PyPI 0.5.3 can send requests even with `--offline`.
+Use the installed executable directly. Package runners can download dependencies.
+See `references/access-options.md` for cache behavior and partial coverage.
 
 ### Law date semantics
 
@@ -153,15 +152,15 @@ legalize laws article 민법 제1조 --date 2024-10-01 --semantic 시행일자 -
 
 ## MCP Quick Reference
 
-If Legalize-KR tools are connected, use them directly. The setup below is a fallback for local MCP clients.
+Local stdio reads the environment of the server process. Set `LEGALIZE_LOCAL_ROOT` in the user's host settings and restart that server to enable clones. Missing datasets can use GitHub. Stdio has no offline flag.
 The Sites-hosted plugin uses OAuth and Sites access controls. It does not require `uvx`, Python, or a personal GitHub token.
 Use the host's plugin connection UI. Do not request credentials in conversation.
-See `references/access-options.md` for the separate Sites and Bearer connection methods.
+See `references/access-options.md` for Sites OAuth and local stdio setup.
 
 Install MCP support:
 
 ```bash
-pipx install 'legalize-cli[mcp]'
+pipx install 'legalize-cli[mcp]==0.6.0'
 legalize-mcp
 ```
 
@@ -172,7 +171,7 @@ Register a local stdio server in MCP clients. Use `uvx` when the package should 
   "mcpServers": {
     "legalize-kr": {
       "command": "uvx",
-      "args": ["--from", "legalize-cli[mcp]==0.5.3", "legalize-mcp"]
+      "args": ["--from", "legalize-cli[mcp]==0.6.0", "legalize-mcp"]
     }
   }
 }
@@ -207,7 +206,7 @@ and source when answering. `FILE_LEVEL_EFFECTIVE_DATE_ONLY` means article-specif
 commencement and transitional rules were not decided. Do not treat an article's
 `status: active` as a determination that it was legally effective.
 
-`search` reports requested and actual strategy per dataset. `PATH_SEARCH_ONLY`
+`search` reports requested and actual strategy per dataset. Check `LOCAL_SNAPSHOT` and each hit's `source.ref` to identify local data. `PATH_SEARCH_ONLY`
 means paths, not bodies, were searched; `PARTIAL_SEARCH` and
 `SEARCH_INDEX_NOT_SNAPSHOT` limit a negative or historical conclusion. Handle
 `isError: true` as an error, not an empty result. For `AMBIGUOUS_MATCH`, ask
@@ -226,29 +225,25 @@ Never request a key in conversation or tool arguments.
 Remote resource limits can reject large queries or diffs.
 For such errors, narrow the request or use the local MCP.
 
-Prefer MCP when a user asks an agent to answer legal-data questions conversationally and the host can run local stdio MCP or authenticated remote HTTP MCP. Keep existing local configurations unchanged; remote access is optional. If the host cannot run tools, use the skill as guidance and cite the GitHub dataset paths or direct URLs used.
+Keep existing local configurations unchanged. If the host cannot run tools, state what you could verify and cite only sources actually used.
 
 ## Git Clone Quick Reference
 
-Clone only the dataset needed:
+Use a verified full clone. Point `--git-dir` at the clone's `.git` directory or the bare repository itself.
+Keep the isolated environment so an inherited `GIT_DIR` cannot redirect the lookup.
+Record the SHA and reuse it for subsequent reads. See `references/access-options.md` for a bare clone example.
 
 ```bash
-git clone https://github.com/legalize-kr/legalize-kr.git
-git clone https://github.com/legalize-kr/precedent-kr.git
-git clone https://github.com/legalize-kr/admrule-kr.git
-git clone https://github.com/legalize-kr/ordinance-kr.git
-```
-
-Examples:
-
-```bash
-cat legalize-kr/kr/민법/법률.md
-git -C legalize-kr log -- kr/민법/
-rg "개인정보" legalize-kr/kr
-
-rg "사실혼" precedent-kr/가사
-rg "공공데이터" admrule-kr/행정안전부
-rg "공공시설" ordinance-kr/서울특별시
+legalize_law_git() {
+  env -i PATH="$PATH" HOME="$HOME" GIT_ALLOW_PROTOCOL=none GIT_NO_LAZY_FETCH=1 GIT_OPTIONAL_LOCKS=0 \
+    git --git-dir=legalize-kr/.git "$@"
+}
+if snapshot=$(legalize_law_git rev-parse --verify HEAD); then
+  printf '%s\n' "$snapshot"
+  legalize_law_git show "$snapshot:kr/민법/법률.md"
+  legalize_law_git log -5 --oneline "$snapshot" -- kr/민법/법률.md
+  legalize_law_git grep -l -F -e '가상자산사업자' "$snapshot" -- '*.md'
+fi
 ```
 
 The data repositories may be force-pushed after pipeline improvements. Do not rely on commit SHA stability for durable citations; cite repository path plus frontmatter dates or domain identifiers where possible.
