@@ -106,6 +106,14 @@ For a topic such as “공공데이터 지침”, use `search` with `scope="admr
 If the user specifies an agency, select candidates from that agency.
 Do not guess a complete document name or repository path.
 
+For a historical date, check the connected schema first. In local stdio 0.7.0 and Sites 0.2.7, `admrules_get` reads a snapshot and accepts neither `date` nor `semantic`. CLI 0.7.0 has no equivalent date options for `legalize admrules get`.
+
+For MCP results, record `source.ref` for the snapshot you read. Git history can help find candidates, but a commit can record issuance or a snapshot update, and force-pushes change commit SHAs. Check `행정규칙ID`, `발령번호`, `행정규칙일련번호`, `발령일자` and `시행일자` against the official history on 국가법령정보센터 (law.go.kr) or the issuing agency's site. To read an older body from a local clone, use direct Git at the verified commit (`git show <sha>:<path>`). A title-based `source.original_url` may lead to a different edition. Cite the verified edition, effective date and official source.
+
+For example, for "2026년 2월 20일에 시행 중이던 학교생활기록 작성 및 관리지침", the official history identifies 교육부훈령 제530호 (`2100000261686`, issued and effective 2025-07-13). For 2026-03-02, use 교육부훈령 제555호 (`2100000274694`, issued 2026-02-12, effective 2026-03-01).
+
+The Markdown may omit supplementary provisions (`부칙`). Check the official text for transitional rules and applicability to the specific article, institution or grade. Verify any appendix or form against that edition. If you cannot check the official source, state what remains unverified.
+
 ## Local ordinances
 
 For “서울특별시 강남구 조례를 찾아 전문을 보여줘”, use:

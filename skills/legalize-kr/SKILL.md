@@ -58,9 +58,10 @@ If you use the access helper, pass `--mcp-connected` only when the host exposes 
 | Local ordinances from a region | `ordinances_list` | Filter by `jurisdiction`, `subdivision`, and `type_`, then use `ordinances_get` |
 | Same law on two dates | `laws_diff` | Report the date basis and comparison limits |
 
-Use `semantic="시행일자"` when the user asks for current law or law in force on a date.
+For statutory law tools that expose `semantic`, use `semantic="시행일자"` when the user asks for current law or law in force on a date.
 Use `semantic="공포일자"` when the user asks about promulgation.
 Omitted dates use today in Korea. Report the returned date basis and file-level limits.
+For historical administrative rules, see `references/mcp-workflows.md`.
 
 Search and list entries are candidates. Fetch the selected document before quoting or summarizing its contents.
 Pass each returned `path` as `identifier` to `precedents_get`, `admrules_get`, or `ordinances_get`.

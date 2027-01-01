@@ -45,6 +45,26 @@ class MCPContractDocsTest(unittest.TestCase):
         for marker in ("`첨부파일`", "`별표구분: 원문첨부`", "`파일링크`"):
             self.assertIn(marker, guide)
 
+    def test_admrule_historical_edition(self) -> None:
+        root = ROOT / "skills/legalize-kr"
+        text = (root / "references/mcp-workflows.md").read_text(encoding="utf-8")
+        rules = text.split("## Administrative rules", 1)[1].split("## Local ordinances", 1)[0]
+        for marker in ("admrules_get", "neither `date` nor `semantic`", "Sites", "CLI 0.7.0", "source.ref",
+                       "행정규칙ID", "발령번호", "발령일자", "시행일자", "행정규칙일련번호", "law.go.kr",
+                       "git show", "부칙", "official source", "appendix"):
+            self.assertIn(marker, rules)
+        self.assertNotIn("admRulSeq", rules)
+        self.assertRegex(rules, r"2026년 2월 20일[^\n]*제530호[^\n]*2100000261686[^\n]*issued and effective 2025-07-13")
+        self.assertRegex(rules, r"2026-03-02[^\n]*제555호[^\n]*2100000274694[^\n]*issued 2026-02-12[^\n]*effective 2026-03-01")
+        for block in re.findall(r"```json\n(.*?)\n```", rules, re.S):
+            call = json.loads(block)
+            if call["name"] == "admrules_get":
+                self.assertFalse({"date", "semantic"} & call["arguments"].keys())
+
+        skill = (root / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("For statutory law tools that expose `semantic`", skill)
+        self.assertIn("For historical administrative rules, see `references/mcp-workflows.md`.", skill)
+
     def test_law_paths_preserve_selected_family(self) -> None:
         skill = (ROOT / "skills/legalize-kr/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("returned full path as `law_name`", skill)
